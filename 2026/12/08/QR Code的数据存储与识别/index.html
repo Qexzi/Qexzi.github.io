@@ -1,0 +1,419 @@
+<!DOCTYPE HTML>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="pragma" content="no-cache">
+  <meta http-equiv="cache-control" content="no-cache">
+  <meta http-equiv="expires" content="0">
+  
+  <title>QR Code的数据存储与识别 | Qexzi&#39;s Blog</title>
+  <link rel="canonical" href="https://Qexzi.github.io/2026/12/08/QR Code的数据存储与识别/">
+  <meta name="author" content="Qexzi">
+  
+  <meta name="description" content="网络安全学习笔记：Web 渗透、内网攻防、CTF、PWN 与计算机基础知识">
+  
+  
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+
+  <meta property="og:title" content="QR Code的数据存储与识别"/>
+  <meta property="og:site_name" content="Qexzi&#39;s Blog"/>
+
+  
+    <meta property="og:image" content=""/>
+  
+
+  
+    <link rel="alternative" href="/atom.xml" title="Qexzi&#39;s Blog" type="application/atom+xml">
+  
+  
+    <link href="/zhuzhuxia.png" rel="icon">
+  
+  
+  <link rel="stylesheet" href="/css/bootstrap.min.css" media="screen" type="text/css">
+  <link rel="stylesheet" href="/css/font-awesome.css" media="screen" type="text/css">
+  <link rel="stylesheet" href="/css/style.css" media="screen" type="text/css">
+  <link rel="stylesheet" href="/css/responsive.css" media="screen" type="text/css">
+  <link rel="stylesheet" href="/css/highlight.css" media="screen" type="text/css">
+  <link rel="stylesheet" href="/css/prism.css" media="screen" type="text/css">
+  <link rel="stylesheet" href="/css/mobile-optimized.css" media="screen" type="text/css">
+  <!--[if lt IE 9]><script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script><![endif]-->
+
+  <script src="/js/jquery-2.0.3.min.js"></script>
+
+  <!-- analytics -->
+  
+
+
+
+
+  
+
+  
+  <!-- 结构化数据：帮助搜索引擎理解文章元信息 -->
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"QR Code的数据存储与识别","datePublished":"2026-12-08T04:00:00.000Z","dateModified":"2026-12-08T04:00:00.000Z","author":{"@type":"Person","name":"Qexzi"},"mainEntityOfPage":"https://Qexzi.github.io/2026/12/08/QR Code的数据存储与识别/","description":"前言由于比较好奇二维码是如何存储与扫描识别的，所以决定写一篇文章研究一下。顺便用来逗逗小女生 经典 I love you 但你拿起手机扫一下之后，你会得到别人想对你说的“I love you”。 此时你一定会感到很神奇，为什么能扫出来？ 手绘的二维码画线必然是不准确的，但为什么可以扫出来？ 还有就是如下图 二维码的部分内容被遮盖，但依旧可以扫描出来。 所以我们可以知道：QR Code 是存在纠错机"}</script>
+  
+
+<meta name="generator" content="Hexo 8.1.1"></head>
+
+ <body>  
+  <nav id="main-nav" class="navbar navbar-inverse navbar-fixed-top" role="navigation">
+    <div class="container">
+      <button type="button" class="navbar-header navbar-toggle" data-toggle="collapse" data-target=".navbar-collapse">
+		<span class="sr-only">Toggle navigation</span>
+        <span class="icon-bar"></span>
+        <span class="icon-bar"></span>
+        <span class="icon-bar"></span>
+      </button>
+	  <a class="navbar-brand" href="/">Qexzi&#39;s Blog</a>
+      <div class="collapse navbar-collapse nav-menu">
+		<ul class="nav navbar-nav">
+		  
+		  <li>
+			<a href="/archives" title="All the articles.">
+			  <i class=""></i>Archives
+			</a>
+		  </li>
+		  
+		  <li>
+			<a href="/tags" title="All the tags.">
+			  <i class=""></i>Tags
+			</a>
+		  </li>
+		  
+		</ul>
+      </div>
+    </div> <!-- container -->
+</nav>
+<div class="clearfix"></div>
+
+  <div class="container">
+  	<div class="content">
+    	 
+
+
+	
+		<div class="page-header">
+			<h1> QR Code的数据存储与识别</h1>
+		</div>
+	
+
+
+
+
+<!-- Reading progress bar -->
+<div class="reading-progress-bar" id="reading-progress-bar"></div>
+
+
+<div class="row post">
+		<!-- cols -->
+		
+		<div id="top_meta"></div>
+		<div class="col-md-9">
+		
+
+		<!-- content -->
+		<div class="mypage">
+		  
+		  <!-- 文章统计 -->
+		  <div class="article-stats">
+		    <i class="fa fa-file-text"></i> 字数: <span id="word-count">计算中...</span>
+		    <span style="margin-left: 12px;"><i class="fa fa-clock-o"></i> 阅读时长: <span id="reading-time">计算中...</span></span>
+		  </div>
+		  
+		  
+
+		  <h1 id="前言"><a href="#前言" class="headerlink" title="前言"></a>前言</h1><p>由于比较好奇二维码是如何存储与扫描识别的，所以决定写一篇文章研究一下。顺便用来逗逗小女生</p>
+<h1 id="经典-I-love-you"><a href="#经典-I-love-you" class="headerlink" title="经典 I love you"></a>经典 I love you</h1><p><img src="/images/QRCode%E7%9A%84%E6%95%B0%E6%8D%AE%E5%AD%98%E5%82%A8%E4%B8%8E%E8%AF%86%E5%88%AB/image_1.png" alt="QR Code的数据存储与识别·图1"></p>
+<p>但你拿起手机扫一下之后，你会得到别人想对你说的“I love you”。 此时你一定会感到很神奇，为什么能扫出来？</p>
+<p>手绘的二维码画线必然是不准确的，但为什么可以扫出来？</p>
+<p>还有就是如下图</p>
+<p><img loading="lazy" decoding="async" src="/images/QRCode%E7%9A%84%E6%95%B0%E6%8D%AE%E5%AD%98%E5%82%A8%E4%B8%8E%E8%AF%86%E5%88%AB/image_2.png" alt="QR Code的数据存储与识别·图2"></p>
+<p>二维码的部分内容被遮盖，但依旧可以扫描出来。</p>
+<p>所以我们可以知道：QR Code 是存在纠错机制的</p>
+<h1 id="基本结构"><a href="#基本结构" class="headerlink" title="基本结构"></a>基本结构</h1><p><img loading="lazy" decoding="async" src="/images/QRCode%E7%9A%84%E6%95%B0%E6%8D%AE%E5%AD%98%E5%82%A8%E4%B8%8E%E8%AF%86%E5%88%AB/image_3.png" alt="QR Code的数据存储与识别·图3"></p>
+<p>第一眼看二维码，最明显的特征就是：它是一个正方形，边上三个角各有一个大黑框，中间有大块阴影面积；而二维码的中间部分，则散落着一些“黑点点”。</p>
+<p>边上的大黑框到底有什么用？可以想象一下，在一个什么都没有的平面里，怎么确定一个“点”到底在哪里？这时候我们就需要画坐标系，再根据坐标来确定点的位置。二维码也是一样，三个大黑框的作用就是用来定位的，让计算机能够知道二维码在哪、朝哪个方向，从而按顺序读取里面的二进制数据。</p>
+<p><strong>那为什么偏偏是 3 个黑框呢？</strong></p>
+<ul>
+<li>如果只有 1 个：只能找到一个标记，分不清朝向；</li>
+<li>如果只有 2 个：无法唯一锁定四角，也分不清正反；</li>
+<li>如果是 4 个：虽然也能定位，但会占用不少原本存放数据的位置，二维码能存的内容就变少了，得不偿失。</li>
+</ul>
+<p>不过，有了三个定位框，扫码器只是先知道了三件事：二维码大概在哪、朝哪个方向、三个角在哪。你可以把它想成在纸上钉了三个图钉，坐标系的大方向有了。但光有这三个图钉还不够。二维码是由很多小格子组成的，扫码器还得一格一格数过去。如果格子很多，中间又没有参照，就容易数串行。所以定位框之间还有黑白交替的线条，叫<strong>时序图形</strong>。它就像方格纸上的刻度线，或者尺子上的刻度，帮扫码器一行一行、一列一列地数清楚：现在读到第几行、第几列，别读错位置。</p>
+<p>当二维码比较小、比较平时，这样数基本够用。但二维码一大，或者你用手机斜着拍、纸面有点弯，图像就会被拉伸、变形。三个角上的定位框离中间太远，管不到中间那些格子。这时中间就会出现一些小型的同心方块，叫<strong>校正图形</strong>。它相当于路上额外放的几个路标：扫码器走到中间时，可以拿它对照一下（可以理解为<strong>标准方块</strong>），再把被拍照拉歪的网格修正回来。</p>
+<p>位置找准了，还不代表马上能读。因为二维码在生成时，还会选择纠错等级、使用某种“掩模”规则来排列黑白点。扫码器得先知道这些规则，才知道后面该怎么解析。所以靠近定位框的地方，会放一小块格式信息。它就像贴在二维码旁边的“说明书”或“设置卡”，告诉扫码器：这个码用了<strong>多强的纠错、按哪种规则</strong>来读。而且这块信息本身带校验，读错了还能发现，不至于一上来就用错规则。</p>
+<p>中间剩下的”黑点”或”白点”是数据，主要分两类。一类是数据码字，就是我们真正想存的内容，比如网址、文字；另一类是纠错码字，相当于额外抄的一份“备份”。二维码被挡住一点、弄脏一点，扫码器还能靠备份把原文推回来。纠错等级 L&#x2F;M&#x2F;Q&#x2F;H，可以理解成备份强度：L 备份少、能存的内容多；H 备份多、更抗脏抗挡，但能存的内容会少一些。</p>
+<p><strong>还有就是，二维码就一定是黑白色的码？</strong> 显然不是。<br>我们需要知道的的是，摄像头在扫描二维码时是通过解码器的”来确定这是“0”还是“1”，其中有关键性的识别指标是对比度，而黑白的对比度最高。 所以，理论上你只要确保两种颜色的对比度足够大，就可以正常扫描。</p>
+<h1 id="纠错机制"><a href="#纠错机制" class="headerlink" title="纠错机制"></a>纠错机制</h1><p>上一节里说的那份“额外抄的一份备份”，正式的名字叫<strong>纠错码字</strong>。二维码的内容本身会被切成一个个<strong>码字</strong>（codeword），8 个黑白格子拼成一个码字，也就是 1 个字节。</p>
+<p><img loading="lazy" decoding="async" src="/images/QRCode%E7%9A%84%E6%95%B0%E6%8D%AE%E5%AD%98%E5%82%A8%E4%B8%8E%E8%AF%86%E5%88%AB/image_4.png" alt="QR Code的数据存储与识别·图4"></p>
+<p>数据码字装的是内容，纠错码字是生成时根据内容算出来的，不含原文，专门用来校验和还原。代价也很直接：这些多出来的数字要占位置，纠错等级越高，占得越多，能装的内容就越少。</p>
+<p>换回来的是容错。遮挡、污损、手绘时画歪的线，都会让一部分格子被读错；只要读错的码字数量还在允许范围内，扫码器就能把内容重新还原出来。</p>
+<p>如果整个二维码只有一整串码字、只配一份纠错，那么一片污渍打在中间，坏掉的码字就会挤在一起，很容易超出这一份备份能救的范围。</p>
+<p>所以二维码还会多做两件事：</p>
+<ul>
+<li><strong>分块</strong>：把码字切成若干块，每块自己带一份纠错码字；</li>
+<li><strong>交错</strong>：写入时不按块连续写，而是块 A 的第一个、块 B 的第一个、块 C 的第一个……轮流写。</li>
+</ul>
+<p><img loading="lazy" decoding="async" src="/images/QRCode%E7%9A%84%E6%95%B0%E6%8D%AE%E5%AD%98%E5%82%A8%E4%B8%8E%E8%AF%86%E5%88%AB/image_5.png" alt="QR Code的数据存储与识别·图5"></p>
+<p>这有点像洗扑克牌：把牌分成几堆，再从每堆里轮流抽一张叠起来。交错之后，相邻的格子来自不同的块，一小片污渍最多在每块里打坏一两个码字，而每块都有自己的一份纠错码字兜着。（实际每块的码字数随版本变化，这里只画 5 个作示意。）</p>
+<p>具体算出这些纠错码字的，是里德-所罗门码（Reed–Solomon）。</p>
+<p>一串数据码字加上纠错码字，必须满足一组固定的关系式。扫码器拿到这串数之后，就逐个关系式去验算：</p>
+<ul>
+<li>全都对得上：没坏，直接取数据；</li>
+<li>有的对不上：一定有码字被改了，但还不知道是哪一个、被改成了什么。</li>
+</ul>
+<p>坏掉的位置和坏掉的值是两个未知量，而关系式不止一条。方程够多，就能把它们解出来：先算出第几个码字错了，再算出它本来应该是几，然后把那个格子翻回去。</p>
+<p><img loading="lazy" decoding="async" src="/images/QRCode%E7%9A%84%E6%95%B0%E6%8D%AE%E5%AD%98%E5%82%A8%E4%B8%8E%E8%AF%86%E5%88%AB/image_6.png" alt="QR Code的数据存储与识别·图6"></p>
+<p>所以“坏”其实分两种，能救回来的数量也不一样。</p>
+<ul>
+<li><strong>不知道坏在哪</strong>：只看到一串对不上的数，得先把位置找出来。这种情况下，大约每 2 个纠错码字才能救回 1 个码字。</li>
+<li><strong>知道坏在哪</strong>：比如被手指按住、被贴纸盖住，扫码器根本读不到那一块，但它知道这里缺了。位置已知，1 个纠错码字就能救回 1 个码字。</li>
+</ul>
+<p>这也是为什么二维码被一小块不透明的东西盖住，往往比被涂改得面目全非更容易恢复：前者知道缺了哪一块，后者只知道有地方错了。</p>
+<p>备份不是白拿的，代价是容量。纠错等级 L &#x2F; M &#x2F; Q &#x2F; H 说的就是这件事：等级越高，能扛住的损坏越多，能装的内容越少。</p>
+<p><img loading="lazy" decoding="async" src="/images/QRCode%E7%9A%84%E6%95%B0%E6%8D%AE%E5%AD%98%E5%82%A8%E4%B8%8E%E8%AF%86%E5%88%AB/image_7.png" alt="QR Code的数据存储与识别·图7"></p>
+<ul>
+<li><strong>L</strong>：能恢复约 7% 的损坏，能存的内容最多，适合屏幕显示这种几乎不会磨损的场景；</li>
+<li><strong>M</strong>：约 15%，日常印刷品的默认档；</li>
+<li><strong>Q</strong>：约 25%，易脏、易磨的环境多用这一档；</li>
+<li><strong>H</strong>：约 30%，最抗造，但同样大小的码能装的字明显变少。</li>
+</ul>
+<p>这几个百分比说的是“能救回多少损坏”，不是纠错码字到底占了多大的位置。后者大约是它的两倍——两个纠错码字，才够救回一个码字。</p>
+<p>回到开头那两张图就很好理解了。手绘的码每根线都不准，但画错的量还在预算内，所以扫得出来；中间放 logo 也不能太大，logo 占掉的位置等于直接从预算里扣，通常放到 20%～25% 就接近极限了。</p>
+<p><img loading="lazy" decoding="async" src="/images/QRCode%E7%9A%84%E6%95%B0%E6%8D%AE%E5%AD%98%E5%82%A8%E4%B8%8E%E8%AF%86%E5%88%AB/image_8.png" alt="QR Code的数据存储与识别·图8"></p>
+<p>超过预算就不再是“读得模糊”这种程度了，而是整块数据直接报废：校验对不上，又解不出错误位置，扫码器只能告诉你“这不是一个有效的二维码”。</p>
+<p>参考：</p>
+<ul>
+<li>视频1：<a target="_blank" rel="noopener" href="https://www.bilibili.com/video/BV12Z4y1r7vh/?spm_id_from=333.337.search-card.all.click&vd_source=2930edc0a0a5de758ae391419e05182b">二维码原理</a></li>
+<li>视频2：<a target="_blank" rel="noopener" href="https://www.bilibili.com/video/BV1Kg411f7CG/?spm_id_from=333.337.search-card.all.click&vd_source=2930edc0a0a5de758ae391419e05182b">里德-所罗门纠错</a></li>
+</ul>
+
+		  <div class="article-footer-copyright">
+
+    本博客采用 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh" target="_blank">知识共享署名-非商业性使用-相同方式共享 4.0 国际许可协议(CC BY-NC-SA 4.0) 发布.</a>
+</div>
+
+
+		  <script>
+		    // 计算字数与阅读时长，同时更新阅读进度条
+		    (function() {
+		      var content = document.querySelector('.mypage');
+		      if (content) {
+		        var text = content.innerText || content.textContent;
+		        // 中文字符（含 CJK 扩展区 + 标点），按字符计数
+		        var chineseChars = (text.match(/[一-鿿㐀-䶿豈-﫿　-〿＀-￯]/g) || []).length;
+		        // 英文/数字按字符计（非词），与 CSDN 统计方式一致
+		        var latinChars = (text.match(/[a-zA-Z0-9]/g) || []).length;
+		        var wordCount = chineseChars + latinChars;
+		        // 阅读时长：中文约 300 字/分钟，英文约 200 词/分钟
+		        var englishWords = (text.match(/[a-zA-Z0-9]+/g) || []).length;
+		        var readingTime = Math.max(1, Math.ceil(chineseChars / 300 + englishWords / 200));
+		        var wcEl = document.getElementById('word-count');
+		        var rtEl = document.getElementById('reading-time');
+		        if (wcEl) wcEl.textContent = '~' + wordCount + ' 字';
+		        if (rtEl) rtEl.textContent = '约 ' + readingTime + ' 分钟';
+		      }
+		      // 阅读进度条
+		      var bar = document.getElementById('reading-progress-bar');
+		      if (bar) {
+		        window.addEventListener('scroll', function() {
+		          var scrollTop = window.pageYOffset || document.documentElement.scrollTop;
+		          var docHeight = document.documentElement.scrollHeight - window.innerHeight;
+		          var progress = docHeight > 0 ? Math.min(100, (scrollTop / docHeight) * 100) : 0;
+		          bar.style.width = progress + '%';
+		        });
+		      }
+		    })();
+		  </script>
+		</div>
+
+		
+		<div>
+	  	<center>
+
+		<div class="pagination">
+
+    
+    
+    <a type="button" class="btn btn-default disabled"><i class="fa fa-arrow-circle-o-left"></i>上一页</a>
+    
+
+    <a href="/" type="button" class="btn btn-default"><i class="fa fa-home"></i>Home</a>
+    
+    <a href="/2026/12/02/从孤儿页面到RCE/" type="button" class="btn btn-default ">下一页<i
+                class="fa fa-arrow-circle-o-right"></i></a>
+    
+
+    
+</div>
+
+
+	    </center>
+		</div>
+
+		<!-- comment -->
+	
+		
+		</div> <!-- col-md-9/col-md-12 -->
+
+
+		
+		<div id="side_meta">
+			<div class="col-md-3 sticky-meta" id="post_meta"> 
+
+	<!-- small fixed card (date + brief meta) -->
+	<div class="top-card">
+		<!-- date -->
+		
+		<div class="meta-widget">
+		<i class="fa fa-clock-o"></i>
+		2026-12-08
+		</div>
+		
+
+		<!-- brief categories/tags inside fixed card -->
+		
+		<div class="meta-widget small-cats">
+			<a data-toggle="collapse" data-target="#categorys"><i class="fa fa-folder"></i></a>
+			<ul id="categorys" class="tag_box list-unstyled collapse in">
+				  
+  <li>
+    <li><a href="/categories/知识杂碎/">知识杂碎<span>2</span></a></li>
+  </li>
+
+			</ul>
+		</div>
+		
+
+		
+		<div class="meta-widget small-tags">
+			<a data-toggle="collapse" data-target="#tags"><i class="fa fa-tags"></i></a>
+			<ul id="tags" class="tag_box list-unstyled collapse in">
+				  
+  <li><a href="/tags/二维码/">二维码<span>1</span></a></li>
+			</ul>
+		</div>
+		
+	</div>
+
+	<!-- All Categories: sticky within sidebar area -->
+	<div class="category-stick" id="category-stick">
+		
+<div class="widget-wrap">
+  <h3 class="widget-title" style="font-family: monospace; font-size: 1.3em; font-weight: bold; color: #fff;">Categories</h3>
+  <div class="widget category-tree">
+    <ul class="hacker-category-list"><li class="hacker-category-list-item"><a class="hacker-category-list-link" href="../../../../categories/408/">408</a><span class="hacker-category-list-count">2</span><ul class="hacker-category-list-child"><li class="hacker-category-list-item"><a class="hacker-category-list-link" href="../../../../categories/408/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BD%91%E7%BB%9C/">计算机网络</a><span class="hacker-category-list-count">2</span></li></ul></li><li class="hacker-category-list-item"><a class="hacker-category-list-link" href="../../../../categories/AI/">AI</a><span class="hacker-category-list-count">2</span><ul class="hacker-category-list-child"><li class="hacker-category-list-item"><a class="hacker-category-list-link" href="../../../../categories/AI/%E6%B7%B1%E5%BA%A6%E5%AD%A6%E4%B9%A0/">深度学习</a><span class="hacker-category-list-count">2</span></li></ul></li><li class="hacker-category-list-item"><a class="hacker-category-list-link" href="../../../../categories/CTF/">CTF</a><span class="hacker-category-list-count">3</span><ul class="hacker-category-list-child"><li class="hacker-category-list-item"><a class="hacker-category-list-link" href="../../../../categories/CTF/BUUCTF/">BUUCTF</a><span class="hacker-category-list-count">3</span><ul class="hacker-category-list-child"><li class="hacker-category-list-item"><a class="hacker-category-list-link" href="../../../../categories/CTF/BUUCTF/Misc/">Misc</a><span class="hacker-category-list-count">1</span></li><li class="hacker-category-list-item"><a class="hacker-category-list-link" href="../../../../categories/CTF/BUUCTF/PWN/">PWN</a><span class="hacker-category-list-count">1</span></li><li class="hacker-category-list-item"><a class="hacker-category-list-link" href="../../../../categories/CTF/BUUCTF/WEB/">WEB</a><span class="hacker-category-list-count">1</span></li></ul></li></ul></li><li class="hacker-category-list-item"><a class="hacker-category-list-link" href="../../../../categories/%E7%9F%A5%E8%AF%86%E6%9D%82%E7%A2%8E/">知识杂碎</a><span class="hacker-category-list-count">2</span></li><li class="hacker-category-list-item"><a class="hacker-category-list-link" href="../../../../categories/%E7%BC%96%E7%A8%8B%E8%AF%AD%E8%A8%80/">编程语言</a><span class="hacker-category-list-count">2</span></li><li class="hacker-category-list-item"><a class="hacker-category-list-link" href="../../../../categories/%E7%BD%91%E7%BB%9C%E5%AE%89%E5%85%A8/">网络安全</a><span class="hacker-category-list-count">33</span><ul class="hacker-category-list-child"><li class="hacker-category-list-item"><a class="hacker-category-list-link" href="../../../../categories/%E7%BD%91%E7%BB%9C%E5%AE%89%E5%85%A8/APP%E6%B8%97%E9%80%8F/">APP渗透</a><span class="hacker-category-list-count">1</span></li><li class="hacker-category-list-item"><a class="hacker-category-list-link" href="../../../../categories/%E7%BD%91%E7%BB%9C%E5%AE%89%E5%85%A8/Java%E5%AE%89%E5%85%A8/">Java安全</a><span class="hacker-category-list-count">1</span></li><li class="hacker-category-list-item"><a class="hacker-category-list-link" href="../../../../categories/%E7%BD%91%E7%BB%9C%E5%AE%89%E5%85%A8/SRC/">SRC</a><span class="hacker-category-list-count">4</span></li><li class="hacker-category-list-item"><a class="hacker-category-list-link" href="../../../../categories/%E7%BD%91%E7%BB%9C%E5%AE%89%E5%85%A8/%E4%BF%A1%E6%81%AF%E6%94%B6%E9%9B%86/">信息收集</a><span class="hacker-category-list-count">1</span></li><li class="hacker-category-list-item"><a class="hacker-category-list-link" href="../../../../categories/%E7%BD%91%E7%BB%9C%E5%AE%89%E5%85%A8/%E5%86%85%E7%BD%91/">内网</a><span class="hacker-category-list-count">2</span></li><li class="hacker-category-list-item"><a class="hacker-category-list-link" href="../../../../categories/%E7%BD%91%E7%BB%9C%E5%AE%89%E5%85%A8/%E5%9F%BA%E7%A1%80%E7%9F%A5%E8%AF%86/">基础知识</a><span class="hacker-category-list-count">7</span></li><li class="hacker-category-list-item"><a class="hacker-category-list-link" href="../../../../categories/%E7%BD%91%E7%BB%9C%E5%AE%89%E5%85%A8/%E6%B8%97%E9%80%8F-%E6%94%BB%E9%98%B2/">渗透&&攻防</a><span class="hacker-category-list-count">2</span><ul class="hacker-category-list-child"><li class="hacker-category-list-item"><a class="hacker-category-list-link" href="../../../../categories/%E7%BD%91%E7%BB%9C%E5%AE%89%E5%85%A8/%E6%B8%97%E9%80%8F-%E6%94%BB%E9%98%B2/%E5%BA%94%E6%80%A5%E5%93%8D%E5%BA%94/">应急响应</a><span class="hacker-category-list-count">1</span></li><li class="hacker-category-list-item"><a class="hacker-category-list-link" href="../../../../categories/%E7%BD%91%E7%BB%9C%E5%AE%89%E5%85%A8/%E6%B8%97%E9%80%8F-%E6%94%BB%E9%98%B2/%E7%BA%A2%E9%98%9F/">红队</a><span class="hacker-category-list-count">1</span></li></ul></li><li class="hacker-category-list-item"><a class="hacker-category-list-link" href="../../../../categories/%E7%BD%91%E7%BB%9C%E5%AE%89%E5%85%A8/%E6%BC%8F%E6%B4%9E/">漏洞</a><span class="hacker-category-list-count">15</span><ul class="hacker-category-list-child"><li class="hacker-category-list-item"><a class="hacker-category-list-link" href="../../../../categories/%E7%BD%91%E7%BB%9C%E5%AE%89%E5%85%A8/%E6%BC%8F%E6%B4%9E/PWN/">PWN</a><span class="hacker-category-list-count">2</span></li><li class="hacker-category-list-item"><a class="hacker-category-list-link" href="../../../../categories/%E7%BD%91%E7%BB%9C%E5%AE%89%E5%85%A8/%E6%BC%8F%E6%B4%9E/WEB/">WEB</a><span class="hacker-category-list-count">10</span><ul class="hacker-category-list-child"><li class="hacker-category-list-item"><a class="hacker-category-list-link" href="../../../../categories/%E7%BD%91%E7%BB%9C%E5%AE%89%E5%85%A8/%E6%BC%8F%E6%B4%9E/WEB/Top10/">Top10</a><span class="hacker-category-list-count">10</span></li></ul></li><li class="hacker-category-list-item"><a class="hacker-category-list-link" href="../../../../categories/%E7%BD%91%E7%BB%9C%E5%AE%89%E5%85%A8/%E6%BC%8F%E6%B4%9E/%E5%A4%8D%E7%8E%B0/">复现</a><span class="hacker-category-list-count">3</span></li></ul></li></ul></li><li class="hacker-category-list-item"><a class="hacker-category-list-link" href="../../../../categories/%E8%AF%81%E4%B9%A6/">证书</a><span class="hacker-category-list-count">1</span></li></ul>
+  </div>
+</div>
+
+
+<style>
+/* Hacker / Terminal Style Category Tree */
+.category-tree .hacker-category-list {
+  padding-left: 20px;
+  font-family: 'Consolas', 'Courier New', monospace;
+  color: #fff;
+  list-style-type: circle; /* 'o' bullet */
+}
+
+.category-tree .hacker-category-list .hacker-category-list {
+  list-style-type: square; /* '■' bullet */
+}
+
+.category-tree .hacker-category-list .hacker-category-list .hacker-category-list {
+  list-style-type: square;
+}
+
+.category-tree .hacker-category-list-item {
+  margin: 6px 0;
+}
+
+.category-tree .hacker-category-list-link {
+  background-color: rgba(43, 188, 138, 0.1);
+  color: #2bbc8a;
+  text-decoration: none;
+  padding: 1px 6px;
+  font-weight: bold;
+  display: inline-block;
+}
+
+.category-tree .hacker-category-list-link:hover {
+  background-color: rgba(43, 188, 138, 0.2);
+  text-decoration: none;
+}
+
+.category-tree .hacker-category-list-count {
+  color: #2bbc8a;
+  margin-left: 5px;
+}
+</style>
+
+	</div>
+
+	<!-- article TOC placed below the category list; should scroll with page -->
+	<div class="toc-wrapper">
+		<div class="toc-widget">
+		
+			 <div class="toc">
+				 <span class="toc-title"><i class="fa fa-list"></i> Contents</span>
+				<ol class="toc-article"><li class="toc-article-item toc-article-level-1"><a class="toc-article-link" href="#%E5%89%8D%E8%A8%80"><span class="toc-article-text">前言</span></a></li><li class="toc-article-item toc-article-level-1"><a class="toc-article-link" href="#%E7%BB%8F%E5%85%B8-I-love-you"><span class="toc-article-text">经典 I love you</span></a></li><li class="toc-article-item toc-article-level-1"><a class="toc-article-link" href="#%E5%9F%BA%E6%9C%AC%E7%BB%93%E6%9E%84"><span class="toc-article-text">基本结构</span></a></li><li class="toc-article-item toc-article-level-1"><a class="toc-article-link" href="#%E7%BA%A0%E9%94%99%E6%9C%BA%E5%88%B6"><span class="toc-article-text">纠错机制</span></a></li></ol>
+			</div>
+		
+		</div>
+	</div>
+
+</div><!-- col-md-3 -->
+
+
+		</div>
+
+		
+
+	</div><!-- row -->
+
+	</div>
+  </div>
+  <div class="container-narrow">
+  <footer> <p>
+  
+  &copy; 2026 Qexzi's Blog
+  
+      powered by <a href="http://hexo.io/" target="_blank">Hexo</a>.Theme <a href="https://github.com/Ares-X/hexo-theme-freemind.bithack" target="_blank">freemind.bithack</a>  
+</p>
+ </footer>
+</div> <!-- container-narrow -->
+  
+
+
+  
+<a id="gotop" href="#">
+  <span>⬆︎TOP</span>
+</a>
+
+<script src="/js/jquery.imagesloaded.min.js"></script>
+<script src="/js/gallery.js"></script>
+<script src="/js/bootstrap.min.js"></script>
+<script src="/js/main.js"></script>
+<script src="/js/toc.js"></script>
+<script src="/js/reading.js"></script>
+<script src="/js/copy-code.js"></script>
+
+   <script type="text/javascript">
+     var searchPath = "/search.xml";
+   </script>
+
+
+<script src="/js/search.js"></script>
+
+
+<link rel="stylesheet" href="/fancybox/jquery.fancybox.css" media="screen" type="text/css">
+<script src="/fancybox/jquery.fancybox.pack.js"></script>
+<script type="text/javascript">
+(function($){
+  $('.fancybox').fancybox();
+})(jQuery);
+</script>
+
+
+</body>
+   </html>
